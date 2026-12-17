@@ -1,102 +1,234 @@
+<div align="center">
+
 # LeetMedia
 
-An offline-first video / music / photo vault app.
-React + Vite frontend, Supabase backend, wrapped into a native Android app via
-Capacitor (which generates a real Android Studio + Java project for you).
+### Your personal media vault. Private by design. Ready offline.
 
-Verified: `npm install` + `npm run build` both run clean in this scaffold.
+A React + Vite media library for organizing videos, music, and images — with encrypted local caching, custom playback, camera capture, location context, and an Android app powered by Capacitor.
 
----
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+[![Capacitor](https://img.shields.io/badge/Mobile-Capacitor-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
+[![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)](#)
 
-## What's included
-
-- **Auth** — Supabase email/password login & signup
-- **3 bottom tabs** — Videos, Music, Images
-- **Offline playback** — On first sync, every file is downloaded from Supabase
-  Storage, **encrypted with AES-256-GCM**, and stored in IndexedDB. Playback
-  reads straight from that local encrypted store — zero network needed after
-  the first sync.
-- **Not exposed to the file manager** — media lives inside the app's private
-  storage (IndexedDB inside the WebView sandbox), which normal Android file
-  managers cannot browse without root, and is additionally encrypted at rest
-  so the raw bytes aren't a playable file even if someone got at the sandbox.
-- **In-app camera capture** — takes a photo, tags it with GPS lat/lng,
-  accuracy, altitude, and device info, and saves it straight into the
-  encrypted local vault (never to the public Photos/Gallery app).
-- **Continuous location tracking** — a toggle in Settings that watches
-  position in the background (while the app is open) and syncs the log to
-  Supabase.
-- **Free map** — Leaflet + OpenStreetMap tiles (no API key, no billing) shows
-  where each captured photo was taken.
-- **Custom media players** — built from scratch (`VideoPlayer.jsx`,
-  `AudioPlayer.jsx`): seek bar, playback speed, volume, fullscreen, loop.
-- **LeetCode-themed UI** — orange accent, dark/light mode toggle, LeetCode's
-  easy/medium/hard color palette available as badge classes.
-
-No dummy media is included — buckets and tables start empty, exactly as you asked.
+</div>
 
 ---
 
-## 1. Set up Supabase (free tier is enough)
+## The idea
 
-1. Create a project at https://supabase.com.
-2. Go to **SQL Editor** → paste the contents of `supabase/schema.sql` → **Run**.
-   This creates the `media_items` and `location_history` tables with row-level
-   security, so each user can only ever see their own data.
-3. Go to **Storage** → create three **private** buckets named exactly:
+LeetMedia brings your personal media into one focused space. Keep videos, music, and photos organized in folders, play synced media from a local encrypted cache, and capture photos with useful location and device metadata.
+
+The interface follows a LeetCode-inspired visual identity: dark surfaces, a warm orange accent, and an optional light theme.
+
+<p align="center">
+  <img src="docs/images/media-library.svg" alt="Custom LeetMedia library interface showing Videos, Music, and Images sections" width="100%" />
+</p>
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Media library** | Separate Videos, Music, and Images sections |
+| **Folders** | Create, rename, delete, and organize media into flat folders |
+| **Custom players** | In-app video and audio players with playback controls |
+| **Reels mode** | Full-screen vertical video feed with swipe/scroll navigation, autoplay, and mute control |
+| **Offline playback** | Sync media from Supabase and play the locally cached copy without a network connection |
+| **Encrypted local cache** | Media blobs are encrypted with AES-256-GCM before being written to IndexedDB |
+| **Camera capture** | Capture photos in-app and save them to the app's local vault rather than the public gallery |
+| **Photo metadata** | Store capture time, GPS coordinates when permitted, accuracy, altitude, and device information |
+| **Photo map** | View the capture location on a Leaflet map using OpenStreetMap |
+| **Location history** | Optionally record location while the app is open, view the recorded path, and sync the log |
+| **Authentication** | Supabase email/password sign-up, sign-in, and sign-out |
+| **Theme** | Switch between dark and light appearances |
+
+### Offline vault: cloud to playback
+
+The sync flow downloads media that is not already cached, encrypts each file locally, and stores the encrypted payload in IndexedDB. The player obtains a temporary Blob URL after decrypting the local copy.
+
+<p align="center">
+  <img src="docs/images/offline-vault-flow.svg" alt="LeetMedia offline media pipeline from Supabase Storage through sync and AES-256-GCM encryption into IndexedDB and local playback" width="100%" />
+</p>
+
+> **Security note:** AES-GCM protects cached media bytes at rest, but the current per-install encryption key is stored in IndexedDB. This is an additional protection layer, not a substitute for a hardware-backed key store or a security audit. Android app sandboxing also helps keep app data away from ordinary file-manager browsing; rooted or compromised devices are outside that protection boundary.
+
+### Camera and location context
+
+Camera captures are saved into the app's encrypted local store. If location permission is granted, LeetMedia attaches available GPS details and shows the photo location on a map. Location tracking is opt-in and runs while the app is open; it is not a guaranteed background-tracking service.
+
+<p align="center">
+  <img src="docs/images/camera-location.svg" alt="Custom LeetMedia camera capture and photo location metadata interface illustration" width="100%" />
+</p>
+
+---
+
+## Technology
+
+| Layer | Technology |
+|---|---|
+| UI | React 18 |
+| Build tooling | Vite 5 |
+| Navigation | React Router |
+| Backend and authentication | Supabase |
+| Remote file storage | Supabase Storage private buckets |
+| Local database | IndexedDB via `idb` |
+| Encryption | Browser Web Crypto API — AES-256-GCM |
+| Maps | Leaflet, React Leaflet, OpenStreetMap |
+| Native Android bridge | Capacitor 6 |
+| Device features | Capacitor Camera and Geolocation |
+
+## How the application is organized
+
+```text
+LeetMedia/
+├── docs/
+│   └── images/
+│       ├── media-library.svg
+│       ├── offline-vault-flow.svg
+│       └── camera-location.svg
+├── src/
+│   ├── components/
+│   │   ├── MediaPlayer/
+│   │   │   ├── VideoPlayer.jsx
+│   │   │   ├── AudioPlayer.jsx
+│   │   │   └── ReelsPlayer.jsx
+│   │   ├── BottomNav.jsx
+│   │   ├── FolderGrid.jsx
+│   │   ├── ItemMenu.jsx
+│   │   ├── ProtectedRoute.jsx
+│   │   └── TopBar.jsx
+│   ├── context/
+│   │   ├── AuthContext.jsx
+│   │   └── ThemeContext.jsx
+│   ├── lib/
+│   │   ├── crypto.js
+│   │   ├── db.js
+│   │   ├── location.js
+│   │   ├── supabaseClient.js
+│   │   └── sync.js
+│   ├── pages/
+│   │   ├── Login.jsx
+│   │   ├── Signup.jsx
+│   │   ├── Videos.jsx
+│   │   ├── Music.jsx
+│   │   ├── Images.jsx
+│   │   ├── CameraCapture.jsx
+│   │   ├── ImageDetail.jsx
+│   │   ├── LocationHistory.jsx
+│   │   └── Settings.jsx
+│   ├── styles/
+│   │   └── theme.css
+│   ├── App.jsx
+│   └── main.jsx
+├── supabase/
+│   └── schema.sql
+├── .env.example
+├── capacitor.config.json
+├── index.html
+├── package.json
+└── vite.config.js
+```
+
+### Core modules
+
+- **`lib/crypto.js`** — encrypts and decrypts media blobs with AES-GCM.
+- **`lib/db.js`** — IndexedDB stores media metadata, encrypted blobs, captured images, folders, and locally buffered location points.
+- **`lib/sync.js`** — coordinates Supabase Storage/database operations and local cache synchronization.
+- **`lib/location.js`** — permission handling, one-shot GPS reads, and foreground location tracking.
+- **`components/MediaPlayer/`** — custom video, audio, and reels-style players.
+- **`pages/`** — authentication, media libraries, camera capture, image details, location history, and settings.
+
+---
+
+## Getting started
+
+### Requirements
+
+- Node.js 18 or newer
+- npm
+- A Supabase project
+- Android Studio only if you want to build the native Android app
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/SRUJANX1326/LeetMedia.git
+cd LeetMedia
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Create and configure Supabase
+
+1. Create a project in [Supabase](https://supabase.com/).
+2. Open **SQL Editor** in the Supabase dashboard.
+3. Run the complete SQL in `supabase/schema.sql`.
+4. In **Storage**, create three buckets with these exact names:
    - `videos`
    - `music`
    - `images`
-4. Go to **Authentication → Providers** and make sure Email is enabled
-   (it is by default). Turn off "Confirm email" while testing if you want
-   instant login.
-5. Go to **Project Settings → API** and copy the **Project URL** and
-   **anon public key**.
+5. Keep all three buckets **private**. The SQL schema includes owner-scoped Storage policies and row-level security policies for the app's tables.
+6. In **Authentication → Providers**, enable Email authentication.
 
-## 2. Configure the app
+The schema creates the `folders`, `media_items`, and `location_history` tables. Policies scope database records and Storage objects to the authenticated user's ID.
+
+### 4. Add environment variables
+
+Copy the example file:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and paste in your Supabase URL/key:
+Set the values from **Supabase → Project Settings → API**:
 
-```
-VITE_SUPABASE_URL=https://xxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=xxxxxxxxxxxxxxxx
+```env
+VITE_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR-ANON-PUBLIC-KEY
+
+VITE_BUCKET_VIDEOS=videos
+VITE_BUCKET_MUSIC=music
+VITE_BUCKET_IMAGES=images
 ```
 
-## 3. Run it as a web app first (fastest way to test)
+Use the public/anon client key in the frontend. **Never put a Supabase service-role key in a client-side environment file or commit secrets to Git.**
+
+### 5. Start the development server
 
 ```bash
-npm install
 npm run dev
 ```
 
-Open the printed local URL, sign up, log in, upload a video/song/image from
-the Videos/Music/Images tabs, then go to **Settings → Sync now** to pull
-everything into the offline encrypted store and try playback.
+Open the local URL printed by Vite, create an account, and sign in. Upload media to the relevant library section. Use **Settings → Sync now** to download remote media and cache it for offline playback.
 
-## 4. Convert it into an Android Studio project (Capacitor)
+### 6. Create an Android project
 
-This is the standard, well-supported way to turn a Vite/React app into a real
-native Android project you open in Android Studio and build with
-Gradle/Java/Kotlin.
+The repository uses Capacitor to wrap the Vite application in a native Android project.
 
 ```bash
-npm run build              # produces dist/
-npx cap add android        # generates the android/ folder — an Android Studio project
-npx cap sync android       # copies the web build + plugins into it
-npx cap open android       # opens Android Studio (or open the android/ folder manually)
+npm run build
+npm run cap:add:android
+npm run cap:sync
+npm run cap:open:android
 ```
 
-Then in Android Studio: **Build → Build Bundle(s)/APK(s) → Build APK**, or hit
-Run to install straight to a device/emulator.
+This opens the generated Android project in Android Studio. From there, use **Build → Build Bundle(s) / APK(s) → Build APK(s)** or run the app on a connected device/emulator.
+
+If the Android platform has already been added, do not run `cap:add:android` again; build and sync instead:
+
+```bash
+npm run build
+npm run cap:sync
+```
 
 ### Android permissions
 
-Capacitor's Camera and Geolocation plugins auto-merge most manifest entries,
-but double check `android/app/src/main/AndroidManifest.xml` includes:
+Camera and location features require user permission. Verify the generated Android manifest includes the permissions needed by the Capacitor plugins and the features you enable:
 
 ```xml
 <uses-permission android:name="android.permission.CAMERA" />
@@ -104,79 +236,57 @@ but double check `android/app/src/main/AndroidManifest.xml` includes:
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 ```
 
-### True background location tracking (optional)
-
-The built-in tracker in `src/lib/location.js` tracks continuously while the
-app is open/foregrounded. If you want tracking to keep running when the app
-is minimized or the screen is off, add the community background-geolocation
-plugin and the `ACCESS_BACKGROUND_LOCATION` permission:
-
-```bash
-npm install @capacitor-community/background-geolocation
-```
-
-Then wire it into `src/lib/location.js` in place of the current
-`Geolocation.watchPosition` call (its API is documented at
-https://github.com/capacitor-community/background-geolocation). Android 10+
-requires you to justify background location use if you ever publish to the
-Play Store.
-
-### Every time you change the React code
-
-```bash
-npm run build
-npx cap sync android
-```
-
-Then re-run from Android Studio.
-
-## 5. Re-running `npx cap add android` later
-
-If you delete the `android/` folder and need to regenerate it, `npx cap add
-android` reads `capacitor.config.json` (already set up with the app id
-`com.yourname.leetmedia` — change that to your own reverse-domain id before
-you build a real release).
+Request permissions at runtime and explain why they are needed. Location tracking in the current implementation is foreground-oriented. Background tracking requires a dedicated plugin, Android background-location permissions, and additional platform-specific work.
 
 ---
 
-## Project structure
+## Supabase data model
 
-```
-src/
-  components/
-    BottomNav.jsx, TopBar.jsx, ProtectedRoute.jsx
-    MediaPlayer/VideoPlayer.jsx, AudioPlayer.jsx
-  context/
-    AuthContext.jsx      — Supabase session state
-    ThemeContext.jsx      — light/dark mode
-  lib/
-    supabaseClient.js     — Supabase init
-    crypto.js              — AES-GCM encrypt/decrypt for local storage
-    db.js                  — IndexedDB (media cache, captured photos, location log)
-    sync.js                 — upload/download orchestration with Supabase
-    location.js             — continuous GPS tracking (Capacitor + web fallback)
-  pages/
-    Login.jsx, Signup.jsx
-    Videos.jsx, Music.jsx, Images.jsx
-    CameraCapture.jsx, ImageDetail.jsx (Leaflet map + metadata)
-    Settings.jsx           — sync, tracking toggle, theme, sign out
-  styles/theme.css          — LeetCode-themed design tokens (dark/light)
-supabase/schema.sql         — tables + RLS policies + storage policies
-capacitor.config.json
+- **`folders`** — per-user, per-media-kind folder names.
+- **`media_items`** — metadata and Storage path for uploaded media, including optional capture metadata.
+- **`location_history`** — location points recorded by the opt-in tracker.
+
+The app uses private Storage buckets and owner-scoped object paths in the form:
+
+```text
+{user_id}/{generated-id}-{original-filename}
 ```
 
-## Known limitations / next steps to harden further
+See [`supabase/schema.sql`](supabase/schema.sql) for the source of truth.
 
-- The per-device AES key used for local encryption is currently generated
-  and kept in IndexedDB. For stronger protection, consider deriving it from
-  the user's password or storing it in the Android Keystore via a small
-  native Capacitor plugin.
-- "Not accessible from file manager" relies on the OS-level app-sandboxing
-  Android already provides; a rooted device can still access app-private
-  storage. The AES encryption is the extra layer on top of that.
-- Large libraries (many GB of video) will be constrained by IndexedDB/device
-  storage limits — there's no automatic eviction policy yet, only the manual
-  "Clear local cache" button in Settings.
-- Video/audio duration isn't auto-extracted on upload yet (`duration_seconds`
-  column is there in the schema for you to populate, e.g. via `<video>`
-  `loadedmetadata` before upload).
+## Important behavior and limitations
+
+- **First sync needs internet.** Media must be downloaded before it can be played offline on a device.
+- **Local cache consumes device storage.** Large media collections can exceed browser/WebView IndexedDB quotas. The Settings screen includes a manual cache-clearing action; automatic eviction is not currently implemented.
+- **Encryption key storage can be hardened.** The current per-install AES key is kept in IndexedDB. Consider Android Keystore-backed key protection or a carefully designed key-derivation strategy before treating the app as a high-security vault.
+- **Location is sensitive.** Tracking is opt-in and should remain off unless the user enables it. The current tracker records while the app is open; do not assume it continues when the app is backgrounded or terminated.
+- **Camera GPS is best-effort.** If permission or a location fix is unavailable, a photo can still be saved without GPS metadata.
+- **Media duration metadata is not automatically extracted on upload.** The schema has a `duration_seconds` field, but the upload flow does not currently populate it from media metadata.
+- **No sample media is bundled.** The Supabase buckets and user's library start empty.
+
+## Roadmap ideas
+
+- Secure key management backed by Android Keystore.
+- Background location tracking with clear consent and platform-compliant permissions.
+- Cache size visibility and automatic cache eviction controls.
+- Automatic media duration and richer metadata extraction.
+- More granular sync controls and sync diagnostics.
+- Improved media search, sorting, and filtering.
+
+## Contributing
+
+Issues and pull requests are welcome. For substantial changes, open an issue first to discuss the proposed behavior.
+
+## License
+
+No license is currently specified in this repository. All rights reserved unless the repository owner adds a license.
+
+---
+
+<div align="center">
+
+**LeetMedia — keep your media close, organized, and available offline.**
+
+Built with React, Supabase, and Capacitor.
+
+</div>
