@@ -1,0 +1,14 @@
+{
+  "appId": "com.yourname.leetmedia",
+  "appName": "LeetMedia",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "Camera": {
+      "saveToGallery": false
+    }
+  }
+}
